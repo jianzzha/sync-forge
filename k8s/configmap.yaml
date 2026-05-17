@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sync-forge-config
+  namespace: sync-forge
+data:
+  config.yaml: |
+    source:
+      repo: org/source-repo
+      poll_interval_seconds: 120
+      merged_after: "2026-01-01T00:00:00Z"
+
+    crd:
+      watched_paths:
+        - config/crd/bases/example.io_widgets.yaml
+
+    gitlab:
+      url: https://gitlab.com
+      repo: group/target-repo
+      default_branch: main
+      review_poll_interval_seconds: 120
+
+    claude:
+      timeout_seconds: 900
+      max_turns_plan: 8
+      max_budget_plan_usd: 3.0
+      max_turns_impl: 15
+      max_budget_impl_usd: 5.0
+      max_turns_review: 8
+      max_budget_review_usd: 2.0
+
+    review:
+      max_revision_cycles_per_mr: 10
+      max_revision_cycles_per_thread: 3
+      min_revision_interval_seconds: 300
+
+    project_name: capoa
+    work_dir: /workspaces
+    max_total_budget_usd: 50.0

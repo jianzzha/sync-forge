@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sync-forge
+  namespace: sync-forge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sync-forge
+  template:
+    metadata:
+      labels:
+        app: sync-forge
+    spec:
+      serviceAccountName: sync-forge
+      containers:
+        - name: sync-forge
+          image: sync-forge:latest
+          env:
+            - name: SYNC_FORGE_CONFIG
+              value: /etc/sync-forge/config.yaml
+            - name: SYNC_FORGE_GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sync-forge-secrets
+                  key: github-token
+            - name: SYNC_FORGE_GITLAB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sync-forge-secrets
+                  key: gitlab-token
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sync-forge-secrets
+                  key: anthropic-api-key
+          ports:
+            - name: health
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9090
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 60
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: config
+              mountPath: /etc/sync-forge
+              readOnly: true
+            - name: workspaces
+              mountPath: /workspaces
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/agent
+      volumes:
+        - name: config
+          configMap:
+            name: sync-forge-config
+        - name: workspaces
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: home
+          emptyDir: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sync-forge
+  namespace: sync-forge
