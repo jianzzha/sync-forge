@@ -9,6 +9,7 @@ class SourceConfig(BaseModel):
     repo: str
     poll_interval_seconds: int = 120
     merged_after: datetime
+    pr_numbers: list[int] = []
 
 
 class CRDConfig(BaseModel):

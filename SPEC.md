@@ -89,7 +89,11 @@ Polling model:
 - Source repository is public GitHub
 - Polling interval is configurable
 - Only merged PRs are evaluated
-- Only PRs merged after a configured date are evaluated
+- Two selection modes (mutually exclusive):
+  - **Timestamp mode** (default): only PRs merged after a configured date are evaluated
+  - **PR number mode**: only the specified PR numbers are evaluated
+
+When `pr_numbers` is set, the poller fetches each PR individually and ignores `merged_after` for filtering. When `pr_numbers` is empty (default), the poller uses timestamp-based discovery.
 
 Configuration:
 
@@ -97,6 +101,8 @@ Configuration:
 source:
   poll_interval_seconds: 120
   merged_after: "2026-01-01T00:00:00Z"
+  # Optional: specify exact PR numbers instead of timestamp-based discovery
+  # pr_numbers: [1234, 1235]
 ```
 
 ---
@@ -705,6 +711,7 @@ source:
   repo: org/source-repo
   poll_interval_seconds: 120
   merged_after: "2026-01-01T00:00:00Z"
+  # pr_numbers: [1234, 1235]  # optional: target specific PRs
 
 crd:
   watched_paths:

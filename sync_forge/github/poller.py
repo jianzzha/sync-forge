@@ -13,12 +13,22 @@ def poll_merged_prs(
     config: SourceConfig,
     cache: PRCache,
 ) -> list[PullRequest]:
-    all_prs = client.list_merged_prs(since=config.merged_after)
-    new_prs = []
-    for pr in all_prs:
-        if cache.is_processed(config.repo, pr.number):
-            continue
-        new_prs.append(pr)
+    seen: dict[int, PullRequest] = {}
+
+    if config.pr_numbers:
+        for pr_number in config.pr_numbers:
+            if cache.is_processed(config.repo, pr_number):
+                continue
+            pr = client.get_pr(pr_number)
+            if pr is not None:
+                seen[pr.number] = pr
+    else:
+        for pr in client.list_merged_prs(since=config.merged_after):
+            if not cache.is_processed(config.repo, pr.number):
+                seen[pr.number] = pr
+
+    new_prs = list(seen.values())
+    for pr in new_prs:
         log.info("pr_discovered", pr_number=pr.number, title=pr.title)
 
     return new_prs

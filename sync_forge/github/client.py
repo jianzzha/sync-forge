@@ -63,6 +63,26 @@ class GitHubClient:
 
         return prs
 
+    def get_pr(self, pr_number: int) -> PullRequest | None:
+        resp = self._client.get(f"/repos/{self.repo}/pulls/{pr_number}")
+        if resp.status_code == 404:
+            return None
+        resp.raise_for_status()
+        item = resp.json()
+        if not item.get("merged_at"):
+            return None
+        merged_at = datetime.fromisoformat(item["merged_at"].replace("Z", "+00:00"))
+        return PullRequest(
+            number=item["number"],
+            title=item["title"],
+            merged=True,
+            merged_at=merged_at,
+            html_url=item.get("html_url", ""),
+            diff_url=item.get("diff_url", ""),
+            user_login=item.get("user", {}).get("login", ""),
+            merge_commit_sha=item.get("merge_commit_sha", ""),
+        )
+
     def get_pr_files(self, pr_number: int) -> list[PRFile]:
         files = []
         page = 1
